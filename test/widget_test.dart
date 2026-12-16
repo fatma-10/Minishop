@@ -1,30 +1,232 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:minishop/admin/screens/admin_dashboard_screen.dart';
+import 'package:minishop/data/catalogue.dart';
+import 'package:minishop/main.dart';
+import 'package:minishop/services/shop_sync.dart';
 
-import 'package:testtest/main.dart';
+import '../server/json_store.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    // The default square test font makes the shop's French labels too wide.
+    final root = Platform.environment['FLUTTER_ROOT'];
+    final font = File(
+      '$root/bin/cache/artifacts/material_fonts/roboto-regular.ttf',
+    );
+    await (FontLoader('Roboto')
+          ..addFont(Future.value(ByteData.sublistView(font.readAsBytesSync()))))
+        .load();
+  });
+  late Directory directory;
+  late JsonStore store;
+  setUp(() {
+    directory = Directory.systemTemp.createTempSync('shop_widget');
+    store = JsonStore(File('${directory.path}/minishop.json'));
+  });
+  tearDown(() => directory.deleteSync(recursive: true));
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  http.Client client() => MockClient((req) async {
+    if (req.method != 'GET') {
+      final path = req.url.pathSegments;
+      store.mutate(
+        req.method,
+        path.length == 2 ? int.parse(path.last) : null,
+        req.body.isEmpty ? <String, dynamic>{} : jsonDecode(req.body),
+        activity: path.first == 'activity',
+      );
+    }
+    return http.Response.bytes(utf8.encode(jsonEncode(store.state)), 200);
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  testWidgets('Two clients share activity and recover after a missed update', (
+    tester,
+  ) async {
+    var online = true;
+    await http.runWithClient(
+      () async {
+        final shop = ShopSync()..start();
+        final admin = ShopSync()..start();
+        await tester.pump();
+        const tick = Duration(seconds: 1);
+        expect(shop.catalogRevision, 0);
+        final item = products.first.toJson()..['id'] = admin.nextId;
+        await admin.change('POST', '/products', item);
+        await tester.pump(tick);
+        expect(shop.products.last.id, 11);
+        final catalog = shop.products;
+        for (final type in ['view', 'favorite', 'add']) {
+          await shop.change('POST', '/activity', {'type': type, 'id': 11});
+        }
+        await shop.change('POST', '/activity', {
+          'type': 'submit',
+          'ids': [11],
+          'catalogRevision': shop.catalogRevision,
+        });
+        await tester.pump(tick);
+        expect(identical(catalog, shop.products), isTrue);
+        expect(admin.activity.value.views, 1);
+        expect(admin.activity.value.favoritesAdded, 1);
+        expect(admin.activity.value.productsAdded, 1);
+        expect(admin.activity.value.boxesSubmitted, 1);
+        expect(admin.products.last.stock, products.first.stock);
+        online = false;
+        item['stock'] = 0;
+        store.mutate('PUT', 11, item);
+        await tester.pump(tick);
+        expect(shop.offline.value, isTrue);
+        expect(shop.products.last.inStock, isTrue);
+        online = true;
+        await tester.pump(tick);
+        expect(shop.products.last.inStock, isFalse);
+        await admin.change('DELETE', '/products/11');
+        await tester.pump(tick);
+        expect(shop.products.length, 10);
+        expect(shop.favorites.contains(11), isFalse);
+        shop.dispose();
+        admin.dispose();
+      },
+      () => online
+          ? client()
+          : MockClient((_) async => throw http.ClientException('offline')),
+    );
+  });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  testWidgets('Shop filters, live details, favorites and gift box', (
+    tester,
+  ) async {
+    await http.runWithClient(() async {
+      await tester.binding.setSurfaceSize(const Size(460, 1300));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(const MyApp());
+      expect(find.byTooltip('MiniShop Admin'), findsNothing);
+      await tester.pumpAndSettle();
+      Future<void> tap(String label) async {
+        await tester.tap(find.text(label).first);
+        await tester.pumpAndSettle();
+      }
+
+      await tester.tap(find.byIcon(Icons.grid_view));
+      await tester.pumpAndSettle();
+      await tap('Huiles');
+      expect(find.text(products[1].title), findsNothing);
+      await tap(products.first.title);
+      expect(store.state['activity']['views'], 1);
+      await tester.tap(find.byIcon(Icons.favorite).first);
+      await tester.pumpAndSettle();
+      expect(store.state['favorites'], isEmpty);
+      final oil = products.first.toJson()..['price'] = 42;
+      store.mutate('PUT', 1, oil);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('42,00 DT'), findsWidgets);
+      await tap('Ajouter au coffret');
+      expect(store.state['activity']['productsAdded'], 1);
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+      oil['price'] = 43;
+      store.mutate('PUT', 1, oil);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('50,00 DT'), findsOneWidget);
+      await tap('Envoyer le coffret');
+      expect(store.state['submissions'].single['total'], 50);
+      await tester.pumpWidget(const SizedBox());
+    }, client);
+  });
+
+  testWidgets('Dashboard chart, product search, edit and delete', (
+    tester,
+  ) async {
+    await http.runWithClient(() async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1440, 1500);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(const MaterialApp(home: AdminDashboardScreen()));
+      await tester.pumpAndSettle();
+      expect(find.text('Stock status'), findsOneWidget);
+      expect(find.text('Est. inventory value'), findsOneWidget);
+      await tester.tap(find.text('Inventory'));
+      await tester.pumpAndSettle();
+      expect(find.text('Stock by category'), findsOneWidget);
+      expect(find.text('Stock by region'), findsOneWidget);
+      await tester.tap(find.text('Customers & Activity'));
+      await tester.pumpAndSettle();
+      store.mutate('POST', null, {'type': 'view', 'id': 1}, activity: true);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('Viewed · ${products.first.title}'), findsOneWidget);
+      await tester.tap(find.text('Products'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New product'));
+      await tester.pumpAndSettle();
+      expect(find.text('Upload Image'), findsOneWidget);
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Required'), findsWidgets);
+      final values = [
+        'Harissa test',
+        'هريسة',
+        'Description',
+        '10',
+        '8',
+        '',
+        'Producer',
+        'Season',
+      ];
+      for (var i = 0; i < values.length; i++) {
+        await tester.enterText(find.byType(TextFormField).at(i), values[i]);
+      }
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(store.state['products'].length, 11);
+      await tester.enterText(find.byType(TextField).first, 'Harissa test');
+      await tester.pumpAndSettle();
+      expect(find.text(products.first.title), findsNothing);
+      await tester.tap(find.byTooltip('Edit'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).at(3), '11');
+      await tester.enterText(find.byType(TextFormField).at(4), '0');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('11,00 DT'), findsOneWidget);
+      expect(find.textContaining('Out of stock · 0'), findsOneWidget);
+      await tester.tap(find.byTooltip('Delete'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(find.text('No products found.'), findsOneWidget);
+      await tester.tap(find.text('Clear filters'));
+      await tester.pumpAndSettle();
+      expect(find.text(products.first.title), findsOneWidget);
+      for (final option in ['Huiles', 'Sfax', 'Available']) {
+        await tester.tap(find.text('All').first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(option).last);
+        await tester.pumpAndSettle();
+        expect(find.text(products.first.title), findsOneWidget);
+        expect(find.text(products[1].title), findsNothing);
+      }
+      await tester.tap(find.text('Clear filters'));
+      await tester.pumpAndSettle();
+      expect(find.text(products[1].title), findsOneWidget);
+      tester.view.physicalSize = const Size(390, 844);
+      await tester.pumpAndSettle();
+      for (final label in ['Inventory', 'Customers & Activity', 'Overview']) {
+        await tester.tap(find.byType(DrawerButton));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label).last);
+        await tester.pumpAndSettle();
+        expect(find.text(label), findsOneWidget);
+      }
+      await tester.pumpWidget(const SizedBox());
+    }, client);
   });
 }

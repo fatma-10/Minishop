@@ -2,95 +2,94 @@ import 'package:flutter/material.dart';
 
 import '../models/category_stats.dart';
 import 'dashboard_card.dart';
+import 'dashboard_layout.dart';
 
-class CategoryChart extends StatefulWidget {
+class CategoryChart extends StatelessWidget {
   final List<CategoryStats> groups;
-  const CategoryChart(this.groups, {super.key});
+  final bool showStock;
+  const CategoryChart(this.groups, {super.key, this.showStock = false});
 
-  @override
-  State<CategoryChart> createState() => _CategoryChartState();
-}
-
-class _CategoryChartState extends State<CategoryChart> {
-  bool showStock = false;
-
-  int value(CategoryStats group) =>
-      showStock ? group.stock : group.productCount;
+  int value(CategoryStats group) {
+    if (showStock) return group.stock;
+    return group.productCount;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final groups = List<CategoryStats>.of(widget.groups);
-    groups.sort((a, b) => value(b).compareTo(value(a)));
+    int maxValue = 0;
     int total = 0;
     for (final group in groups) {
-      total += value(group);
+      final count = value(group);
+      if (count > maxValue) maxValue = count;
+      total += count;
     }
-
-    return DashboardCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            showStock ? 'Stock by category' : 'Products by category',
-            style: heading,
-          ),
-          const SizedBox(height: 12),
-          SegmentedButton<bool>(
-            segments: const [
-              ButtonSegment(value: false, label: Text('Products')),
-              ButtonSegment(value: true, label: Text('Stock')),
-            ],
-            showSelectedIcon: false,
-            selected: {showStock},
-            onSelectionChanged: (selection) =>
-                setState(() => showStock = selection.first),
-            style: SegmentedButton.styleFrom(
-              selectedBackgroundColor: teal,
-              selectedForegroundColor: Colors.white,
-              foregroundColor: muted,
-              side: const BorderSide(color: Color(0xFFD6EAE6)),
-            ),
-          ),
-          if (groups.isEmpty) const Text('No categories yet.'),
-          for (final group in groups) bar(group, total),
-        ],
+    return panel(showStock ? 'Stock par catégorie' : 'Produits par catégorie', [
+      Text(
+        showStock ? 'Unités en stock' : 'Nombre de produits au catalogue',
+        style: const TextStyle(color: muted, fontSize: 13),
       ),
-    );
-  }
-
-  Widget bar(CategoryStats group, int total) {
-    final count = value(group);
-    final share = total == 0 ? 0.0 : count / total;
-    return Padding(
-      padding: const EdgeInsets.only(top: 14),
-      child: Column(
-        children: [
-          Row(
-            children: [
+      if (total == 0)
+        Text(showStock ? 'Aucune unité en stock.' : 'Le catalogue est vide.')
+      else
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            for (int i = 0; i < groups.length; i++)
               Expanded(
-                child: Text(
-                  group.name,
-                  style: const TextStyle(fontWeight: FontWeight.w500),
+                child: column(
+                  groups[i],
+                  categoryColors[i % categoryColors.length],
+                  maxValue,
+                  total,
                 ),
               ),
-              Text(
-                '$count',
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(width: 10),
-              Text(
-                '${(share * 100).round()}%',
-                style: const TextStyle(color: muted, fontSize: 12),
-              ),
-            ],
+          ],
+        ),
+    ]);
+  }
+
+  Widget column(CategoryStats group, Color color, int maxValue, int total) {
+    final count = value(group);
+    final percent = (100 * count / total).round();
+    return Tooltip(
+      message: '${group.name} · $count sur $total ($percent %)',
+      child: Column(
+        children: [
+          SizedBox(
+            height: 124,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                Text(
+                  '$count',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: ink,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Container(
+                  width: 46,
+                  height: 94 * count / maxValue,
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(6),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 6),
-          LinearProgressIndicator(
-            value: share,
-            minHeight: 7,
-            borderRadius: BorderRadius.circular(8),
-            color: const Color(0xFF159E91),
-            backgroundColor: mint,
+          const Divider(),
+          const SizedBox(height: 8),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              group.name,
+              style: const TextStyle(fontWeight: FontWeight.w500),
+            ),
           ),
         ],
       ),

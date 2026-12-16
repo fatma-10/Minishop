@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../admin/data/activity_tracker.dart';
-import '../admin/screens/admin_dashboard_screen.dart';
+import '../services/shop_sync.dart';
+import '../widgets/product_image.dart';
 import '../data/products_data.dart';
 import '../models/product.dart';
 import '../recommendation/recommender.dart';
@@ -31,10 +31,12 @@ class _HomeScreenState extends State<HomeScreen> {
   String category = 'Tout';
   String region = 'Toutes';
   String query = '';
-  final Set<int> favorites = {1};
-  final activity = ActivityTracker();
+  final sync = ShopSync();
+  List<Product> get products => sync.products;
+  Set<int> get favorites => sync.favorites;
+  bool sending = false;
   final List<Product> box = [];
-  final recommender = Recommender(products);
+  late Recommender recommender = Recommender(products);
   // Interaction history used by the recommender (most recent last).
   final List<int> viewed = [];
   final List<int> purchased = [];
@@ -61,7 +63,53 @@ class _HomeScreenState extends State<HomeScreen> {
   String tr(String french, String arabic) => isArabic ? arabic : french;
 
   @override
+  void initState() {
+    super.initState();
+    sync
+      ..addListener(refreshShop)
+      ..start();
+  }
+
+  Product? current(int id) => products.where((p) => p.id == id).firstOrNull;
+
+  void refreshShop() {
+    final before = box.length;
+    setState(() {
+      if (identical(recommender.catalog, products)) return;
+      recommender = Recommender(products);
+      if (!products.any((p) => p.category == category)) category = 'Tout';
+      final previous = List.of(box);
+      box.clear();
+      for (final item in previous) {
+        final p = current(item.id);
+        if (p != null && box.where((x) => x.id == p.id).length < p.stock) {
+          box.add(p);
+        }
+      }
+    });
+    if (before != box.length) {
+      toast(
+        tr(
+          'Produits indisponibles retirés. Vérifiez le coffret.',
+          'تم حذف المنتجات غير المتوفرة. راجع الصندوق.',
+        ),
+      );
+    }
+  }
+
+  Future<void> record(String type, int id) async {
+    try {
+      await sync.change('POST', '/activity', {'type': type, 'id': id});
+    } catch (_) {
+      if (mounted && type != 'view') {
+        toast(tr('Activité non synchronisée.', 'تعذرت المزامنة.'));
+      }
+    }
+  }
+
+  @override
   void dispose() {
+    sync.dispose();
     searchController.dispose();
     super.dispose();
   }
@@ -81,8 +129,13 @@ class _HomeScreenState extends State<HomeScreen> {
         .toList();
   }
 
-  void add(Product p) {
-    if (!p.inStock) return;
+  void add(Product item) {
+    if (sending) return;
+    final p = current(item.id);
+    if (p == null || box.where((x) => x.id == item.id).length >= p.stock) {
+      toast(tr('Stock insuffisant.', 'المخزون غير كافٍ.'));
+      return;
+    }
     if (box.length >= 4) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Le coffret est plein (4 produits).')),
@@ -90,23 +143,39 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
     setState(() => box.add(p));
-    activity.productsAdded++;
+    record('add', p.id);
   }
 
   void toggleFavorite(int id) {
-    setState(() {
-      if (favorites.remove(id)) {
-        activity.favoritesRemoved++;
-      } else {
-        favorites.add(id);
-        activity.favoritesAdded++;
-      }
-    });
+    if (current(id) == null) return;
+    final liked = sync.toggleFavorite(id);
+    record(liked ? 'favorite' : 'unfavorite', id);
   }
 
-  void sendBox() {
-    if (box.isEmpty) return;
+  Future<void> sendBox() async {
+    if (sending || box.isEmpty) return;
     final orderedProducts = List<Product>.from(box);
+    setState(() => sending = true);
+    try {
+      await sync.change('POST', '/activity', {
+        'type': 'submit',
+        'ids': orderedProducts.map((p) => p.id).toList(),
+        'catalogRevision': sync.catalogRevision,
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() => sending = false);
+        toast(
+          tr(
+            'Envoi non confirmé. Vérifiez la connexion et le coffret.',
+            'لم يتم تأكيد الإرسال. تحقق من الاتصال والصندوق.',
+          ),
+        );
+      }
+      return;
+    }
+    if (!mounted) return;
+    sending = false;
     final subtotal = orderedProducts.fold<double>(0, (sum, p) => sum + p.price);
     final discount = orderedProducts.length == 4 ? subtotal * .15 : 0.0;
     final shipping = subtotal - discount >= 100 ? 0.0 : 7.0;
@@ -127,7 +196,6 @@ class _HomeScreenState extends State<HomeScreen> {
       senderName = '';
       page = 3;
     });
-    activity.boxesSubmitted++;
     toast(
       tr(
         'Coffret envoyé. Un nouveau tampon t’attend.',
@@ -165,16 +233,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           actions: [
-            IconButton(
-              tooltip: 'MiniShop Admin',
-              icon: const Icon(Icons.dashboard_outlined),
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => AdminDashboardScreen(activity: activity),
-                ),
-              ),
-            ),
             IconButton(
               tooltip: tr('Mode nuit', 'الوضع الليلي'),
               onPressed: widget.onToggleNightMode,
@@ -432,7 +490,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     height: 52,
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(10),
-                      child: Image.asset(
+                      child: productPhoto(
                         lastOrderProducts.first.photo,
                         fit: BoxFit.cover,
                       ),
@@ -688,9 +746,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   4,
                   (i) => InkWell(
                     onTap: () => setState(() {
+                      if (sending) return;
                       if (i < box.length) {
-                        box.removeAt(i);
-                        activity.productsRemoved++;
+                        record('remove', box.removeAt(i).id);
                       } else {
                         page = 1;
                       }
@@ -707,7 +765,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: i < box.length
                             ? ClipRRect(
                                 borderRadius: BorderRadius.circular(12),
-                                child: Image.asset(
+                                child: productPhoto(
                                   box[i].photo,
                                   width: 110,
                                   height: 64,
@@ -907,7 +965,7 @@ class _HomeScreenState extends State<HomeScreen> {
           priceRow(tr('Total', 'المجموع'), total - discount + shipping),
           const SizedBox(height: 12),
           FilledButton(
-            onPressed: sendBox,
+            onPressed: sending ? null : sendBox,
             style: FilledButton.styleFrom(
               backgroundColor: const Color(0xFFF4A23A),
               foregroundColor: sea,
@@ -1039,18 +1097,34 @@ class _HomeScreenState extends State<HomeScreen> {
   );
 
   void showProduct(Product product) {
+    if (current(product.id) == null) return;
+    record('view', product.id);
     setState(() => viewed.add(product.id));
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => ProductDetailScreen(
-          product: product,
-          isFavorite: favorites.contains(product.id),
-          onFavorite: () => toggleFavorite(product.id),
-          onAddToBox: () => add(product),
-          isArabic: isArabic,
-          similar: recommender.similarTo(product),
-          onOpenProduct: showProduct,
+        builder: (context) => ListenableBuilder(
+          listenable: sync,
+          builder: (context, _) {
+            final p = current(product.id);
+            if (p == null) {
+              return Scaffold(
+                appBar: AppBar(),
+                body: Center(
+                  child: Text(tr('Produit indisponible.', 'المنتج غير متوفر.')),
+                ),
+              );
+            }
+            return ProductDetailScreen(
+              product: p,
+              isFavorite: favorites.contains(p.id),
+              onFavorite: () => toggleFavorite(p.id),
+              onAddToBox: () => add(p),
+              isArabic: isArabic,
+              similar: recommender.similarTo(p),
+              onOpenProduct: showProduct,
+            );
+          },
         ),
       ),
     );

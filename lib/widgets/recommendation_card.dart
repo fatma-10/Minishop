@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../recommendation/recommender.dart';
+import 'product_image.dart';
 
 class RecommendationCard extends StatelessWidget {
   final Recommendation recommendation;
@@ -28,7 +29,7 @@ class RecommendationCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Image.asset(
+              productPhoto(
                 p.photo,
                 height: 90,
                 width: double.infinity,

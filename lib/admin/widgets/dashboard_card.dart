@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 
-const ink = Color(0xFF12373C);
+const navy = Color(0xFF102D36);
+const ink = Color(0xFF162E39);
+const blue = Color(0xFF3C68AD);
+const violet = Color(0xFF7255AC);
+const amber = Color(0xFFAC6809);
+const categoryColors = [teal, blue, violet, Color(0xFFAB6242)];
 const teal = Color(0xFF087970);
-const muted = Color(0xFF526E71);
+const muted = Color(0xFF506772);
 const coral = Color(0xFFBE4746);
 const mint = Color(0xFFEBF7F4);
 const heading = TextStyle(
@@ -21,77 +26,10 @@ class DashboardCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A124943),
-            blurRadius: 14,
-            offset: Offset(0, 4),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE0E9E8)),
       ),
       child: child,
-    );
-  }
-}
-
-class KpiCard extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final int value;
-  final Color color;
-
-  const KpiCard(
-    this.icon,
-    this.label,
-    this.value, {
-    super.key,
-    this.color = teal,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return DashboardCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: FittedBox(
-                  alignment: Alignment.centerLeft,
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    '$value',
-                    style: const TextStyle(
-                      fontSize: 30,
-                      height: 1.15,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -1,
-                      color: ink,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 4),
-              CircleAvatar(
-                radius: 17,
-                backgroundColor: color.withValues(alpha: .10),
-                child: Icon(icon, color: color, size: 19),
-              ),
-            ],
-          ),
-          const SizedBox(height: 9),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 13,
-              color: muted,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

@@ -1,0 +1,294 @@
+{
+  "revision": 53,
+  "catalogRevision": 2,
+  "nextId": 11,
+  "products": [
+    {
+      "id": 1,
+      "title": "Huile d’olive vierge extra 1 L",
+      "titleAr": "زيت زيتون بكر ممتاز 1 لتر",
+      "description": "Pressée à froid dans les six heures après la cueillette, sur des oliviers centenaires.",
+      "category": "Huiles",
+      "price": 38.0,
+      "rating": 4.8,
+      "stock": 24,
+      "region": "Sfax",
+      "producer": "Coopérative Ben Salah",
+      "season": "Novembre – février",
+      "photo": "assets/photos/huile_olive_vierge_extra.jpg"
+    },
+    {
+      "id": 2,
+      "title": "Harissa artisanale 250 g",
+      "titleAr": "هريسة تقليدية 250 غ",
+      "description": "Piments séchés au soleil du Cap Bon, ail et carvi, pilés au mortier.",
+      "category": "Épices",
+      "price": 9.5,
+      "rating": 4.9,
+      "stock": 60,
+      "region": "Nabeul",
+      "producer": "Dar Mabrouka",
+      "season": "Toute l’année",
+      "photo": "assets/photos/harissa_artisanale.jpg"
+    },
+    {
+      "id": 3,
+      "title": "Dattes Deglet Nour 500 g",
+      "titleAr": "تمر دقلة النور 500 غ",
+      "description": "Cueillies à la main dans l’oasis de Nefta, aux reflets ambrés.",
+      "category": "Douceurs",
+      "price": 18.0,
+      "rating": 4.7,
+      "stock": 40,
+      "region": "Tozeur",
+      "producer": "Oasis de Nefta",
+      "season": "Octobre – décembre",
+      "photo": "assets/photos/dattes_deglet_nour.jpg"
+    },
+    {
+      "id": 4,
+      "title": "Miel de thym 350 g",
+      "titleAr": "عسل الزعتر 350 غ",
+      "description": "Un miel clair au parfum de maquis, récolté dans les collines du nord-ouest.",
+      "category": "Douceurs",
+      "price": 30.0,
+      "rating": 4.6,
+      "stock": 8,
+      "region": "Béja",
+      "producer": "Rucher Khroumir",
+      "season": "Juin – août",
+      "photo": "assets/photos/miel.jpg"
+    },
+    {
+      "id": 5,
+      "title": "Eau de fleur d’oranger 250 ml",
+      "titleAr": "ماء الزهر 250 مل",
+      "description": "Distillée à la main au printemps, quand le Cap Bon sent la fleur d’oranger.",
+      "category": "Épices",
+      "price": 14.0,
+      "rating": 4.4,
+      "stock": 35,
+      "region": "Nabeul",
+      "producer": "Distillerie Hammamet",
+      "season": "Mars – avril",
+      "photo": "assets/photos/eau_fleur_oranger.jpg"
+    },
+    {
+      "id": 6,
+      "title": "Bol en poterie peinte",
+      "titleAr": "وعاء فخاري مزخرف",
+      "description": "Tourné puis peint à la main, avec les bleus et les verts de Nabeul.",
+      "category": "Artisanat",
+      "price": 45.0,
+      "rating": 4.5,
+      "stock": 3,
+      "region": "Nabeul",
+      "producer": "Atelier Jilani",
+      "season": "Toute l’année",
+      "photo": "assets/photos/bol_poterie_peinte.jpg"
+    },
+    {
+      "id": 7,
+      "title": "Savon à l’huile d’olive",
+      "titleAr": "صابون بزيت الزيتون",
+      "description": "Coulé en petites cuves et séché six semaines, sans parfum de synthèse.",
+      "category": "Artisanat",
+      "price": 7.5,
+      "rating": 4.1,
+      "stock": 80,
+      "region": "Sousse",
+      "producer": "Savonnerie de la Médina",
+      "season": "Toute l’année",
+      "photo": "assets/photos/savon_huile_olive.jpg"
+    },
+    {
+      "id": 8,
+      "title": "Zgougou, crème de pignons",
+      "titleAr": "كريمة الزقوقو",
+      "description": "Le dessert du Mouled, préparé avec des graines de pin d’Alep.",
+      "category": "Douceurs",
+      "price": 25.0,
+      "rating": 4.3,
+      "stock": 0,
+      "region": "Zaghouan",
+      "producer": "Maison Zgougou",
+      "season": "Décembre – janvier",
+      "photo": "assets/photos/creme_zgougou.jpg"
+    },
+    {
+      "id": 10,
+      "title": "Tapis berbère tissé main",
+      "titleAr": "زربية بربرية منسوجة يدوياً",
+      "description": "Trois semaines de travail par tapis. Les motifs se transmettent de mère en fille.",
+      "category": "Artisanat",
+      "price": 320.0,
+      "rating": null,
+      "stock": 2,
+      "region": "Kairouan",
+      "producer": "Coopérative des tisseuses",
+      "season": "Toute l’année",
+      "photo": "assets/photos/tapis_berbere.jpg"
+    }
+  ],
+  "activity": {
+    "recent": [
+      {
+        "type": "view",
+        "date": "2026-12-16T21:30:25.800726Z",
+        "title": "Harissa artisanale 250 g"
+      },
+      {
+        "type": "view",
+        "date": "2026-12-16T21:30:22.788502Z",
+        "title": "Huile d’olive vierge extra 1 L"
+      },
+      {
+        "type": "view",
+        "date": "2026-12-16T21:30:19.404900Z",
+        "title": "Huile d’olive vierge extra 1 L"
+      },
+      {
+        "type": "view",
+        "date": "2026-12-16T21:30:16.784941Z",
+        "title": "Huile d’olive vierge extra 1 L"
+      },
+      {
+        "type": "unfavorite",
+        "date": "2026-12-16T21:30:01.044132Z",
+        "title": "Harissa artisanale 250 g"
+      },
+      {
+        "type": "favorite",
+        "date": "2026-12-16T21:30:00.769166Z",
+        "title": "Harissa artisanale 250 g"
+      },
+      {
+        "type": "unfavorite",
+        "date": "2026-12-16T21:30:00.463560Z",
+        "title": "Harissa artisanale 250 g"
+      },
+      {
+        "type": "favorite",
+        "date": "2026-12-16T21:30:00.126103Z",
+        "title": "Harissa artisanale 250 g"
+      },
+      {
+        "type": "unfavorite",
+        "date": "2026-12-16T21:29:59.174588Z",
+        "title": "Harissa artisanale 250 g"
+      },
+      {
+        "type": "favorite",
+        "date": "2026-12-16T21:29:58.284125Z",
+        "title": "Harissa artisanale 250 g"
+      },
+      {
+        "type": "favorite",
+        "date": "2026-12-16T21:29:50.415400Z",
+        "title": "Dattes Deglet Nour 500 g"
+      },
+      {
+        "type": "unfavorite",
+        "date": "2026-12-16T21:29:49.239312Z",
+        "title": "Dattes Deglet Nour 500 g"
+      },
+      {
+        "type": "favorite",
+        "date": "2026-12-16T21:29:48.288412Z",
+        "title": "Dattes Deglet Nour 500 g"
+      },
+      {
+        "type": "unfavorite",
+        "date": "2026-12-16T21:29:47.582585Z",
+        "title": "Dattes Deglet Nour 500 g"
+      },
+      {
+        "type": "favorite",
+        "date": "2026-12-16T21:29:46.690037Z",
+        "title": "Dattes Deglet Nour 500 g"
+      },
+      {
+        "type": "unfavorite",
+        "date": "2026-12-16T21:29:45.951175Z",
+        "title": "Dattes Deglet Nour 500 g"
+      },
+      {
+        "type": "favorite",
+        "date": "2026-12-16T21:29:43.674251Z",
+        "title": "Dattes Deglet Nour 500 g"
+      },
+      {
+        "type": "unfavorite",
+        "date": "2026-12-16T21:29:42.807418Z",
+        "title": "Dattes Deglet Nour 500 g"
+      },
+      {
+        "type": "favorite",
+        "date": "2026-12-16T21:29:41.693477Z",
+        "title": "Dattes Deglet Nour 500 g"
+      },
+      {
+        "type": "unfavorite",
+        "date": "2026-12-16T21:29:40.831368Z",
+        "title": "Dattes Deglet Nour 500 g"
+      }
+    ],
+    "byProduct": {
+      "favorite": {
+        "3": 6,
+        "4": 1,
+        "1": 1,
+        "2": 3
+      },
+      "add": {
+        "1": 4,
+        "10": 1
+      },
+      "view": {
+        "10": 1,
+        "7": 1,
+        "6": 1,
+        "2": 2,
+        "3": 1,
+        "1": 3
+      }
+    },
+    "productsAdded": 6,
+    "productsRemoved": 0,
+    "favoritesAdded": 13,
+    "favoritesRemoved": 11,
+    "boxesSubmitted": 2,
+    "views": 15
+  },
+  "favorites": [
+    4,
+    1,
+    3
+  ],
+  "submissions": [
+    {
+      "date": "2026-12-16T20:20:54.232937Z",
+      "items": [
+        {
+          "id": 1,
+          "title": "Huile d’olive vierge extra 1 L",
+          "price": 38.0,
+          "quantity": 1
+        }
+      ],
+      "total": 45.0
+    },
+    {
+      "date": "2026-12-16T21:27:40.632964Z",
+      "items": [
+        {
+          "id": 1,
+          "title": "Huile d’olive vierge extra 1 L",
+          "price": 38.0,
+          "quantity": 4
+        }
+      ],
+      "total": 129.2
+    }
+  ]
+}

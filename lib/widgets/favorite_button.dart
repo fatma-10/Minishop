@@ -14,6 +14,14 @@ class _FavoriteButtonState extends State<FavoriteButton> {
   late bool isLiked = widget.initiallyLiked;
 
   @override
+  void didUpdateWidget(FavoriteButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initiallyLiked != widget.initiallyLiked) {
+      isLiked = widget.initiallyLiked;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return IconButton(
       onPressed: () {

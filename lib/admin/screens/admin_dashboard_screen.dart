@@ -1,111 +1,244 @@
 import 'package:flutter/material.dart';
 
-import '../../data/products_data.dart';
-import '../../utils/catalog_utils.dart';
-import '../../widgets/product_image.dart';
-import '../data/activity_tracker.dart';
-import '../utils/dashboard_stats.dart';
-import '../widgets/category_chart.dart';
+import '../../services/shop_sync.dart';
+import '../utils/admin_labels.dart';
 import '../widgets/dashboard_card.dart';
+import 'activity_screen.dart';
+import 'inventory_screen.dart';
+import 'overview_screen.dart';
+import 'product_management_screen.dart';
 
 class AdminDashboardScreen extends StatelessWidget {
-  final ActivityTracker activity;
-  const AdminDashboardScreen({super.key, required this.activity});
+  const AdminDashboardScreen({super.key});
 
+  // Menus and dialogs inherit the language of their Navigator.
   @override
   Widget build(BuildContext context) {
-    final available = products.where((p) => p.inStock).length;
-    final rating = averageRating(products);
-
-    return Theme(
-      data: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: teal,
-          surface: Colors.white,
+    return Localizations.override(
+      context: context,
+      delegates: const [AdminLabelsDelegate()],
+      child: Navigator(
+        onGenerateRoute: (settings) => MaterialPageRoute(
+          settings: settings,
+          builder: (_) => const _Dashboard(),
         ),
-        scaffoldBackgroundColor: mint,
       ),
-      child: Scaffold(
-        appBar: AppBar(
-          backgroundColor: mint,
-          foregroundColor: teal,
-          centerTitle: false,
-          titleSpacing: 0,
-          title: const Text(
-            'MiniShop Admin',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+    );
+  }
+}
+
+class _Dashboard extends StatefulWidget {
+  const _Dashboard();
+  @override
+  State<_Dashboard> createState() => _DashboardState();
+}
+
+class _DashboardState extends State<_Dashboard> {
+  final sync = ShopSync();
+  int section = 0;
+  static const titles = [
+    "Vue d'ensemble",
+    'Gestion du stock',
+    'Clients et activité',
+    'Produits',
+  ];
+  static const icons = [
+    Icons.space_dashboard_outlined,
+    Icons.inventory_2_outlined,
+    Icons.people_outline,
+    Icons.sell_outlined,
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    sync.addListener(refresh);
+    sync.offline.addListener(refresh);
+    sync.activity.addListener(refreshActivity);
+    sync.start();
+  }
+
+  @override
+  void dispose() {
+    sync.dispose();
+    super.dispose();
+  }
+
+  Widget navigation(bool drawer) => Material(
+    color: navy,
+    child: SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 28),
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(14, 4, 0, 36),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.storefront_rounded,
+                  color: Color(0xFF62DDC3),
+                  size: 30,
+                ),
+                SizedBox(width: 10),
+                Text(
+                  'MiniShop',
+                  style: TextStyle(
+                    fontSize: 23,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-        body: SafeArea(
-          top: false,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 28),
+          for (int i = 0; i < titles.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: ListTile(
+                selected: i == section,
+                selectedTileColor: const Color(0xFF294C55),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                textColor: const Color(0xFFCDDCDE),
+                iconColor: const Color(0xFFCDDCDE),
+                selectedColor: Colors.white,
+                leading: Icon(icons[i], size: 20),
+                horizontalTitleGap: 12,
+                title: Text(
+                  titles[i],
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                onTap: () {
+                  if (drawer) Navigator.pop(context);
+                  setState(() => section = i);
+                },
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+
+  void refresh() {
+    setState(() {});
+  }
+
+  void refreshActivity() {
+    if (section == 0 || section == 2) refresh();
+  }
+
+  Widget currentScreen() {
+    switch (section) {
+      case 0:
+        return OverviewScreen(
+          products: sync.products,
+          activity: sync.activity.value,
+        );
+      case 1:
+        return InventoryScreen(products: sync.products);
+      case 2:
+        return ActivityScreen(
+          products: sync.products,
+          activity: sync.activity.value,
+          favoriteCount: sync.favorites.length,
+        );
+      default:
+        return ProductManagementScreen(sync);
+    }
+  }
+
+  Widget header(bool wide) {
+    final offline = sync.offline.value;
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: wide ? 26 : 14),
+      child: Row(
+        children: [
+          if (!wide)
+            Builder(
+              builder: (context) => IconButton(
+                tooltip: 'Ouvrir le menu',
+                icon: const Icon(Icons.menu_rounded),
+                onPressed: () => Scaffold.of(context).openDrawer(),
+              ),
+            ),
+          Expanded(
+            child: Text(
+              titles[section],
+              style: TextStyle(
+                fontSize: wide ? 30 : 22,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -.7,
+                color: navy,
+              ),
+            ),
+          ),
+          Icon(
+            offline ? Icons.cloud_off_outlined : Icons.circle,
+            size: offline ? 20 : 9,
+            color: offline ? coral : teal,
+          ),
+          if (wide)
+            Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: Text(
+                offline
+                    ? 'Hors ligne'
+                    : sync.catalogRevision < 0
+                    ? 'Connexion…'
+                    : 'Synchronisé',
+                style: const TextStyle(color: muted),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget content(bool wide) {
+    if (sync.catalogRevision < 0) {
+      return Column(
+        children: [
+          header(wide),
+          Expanded(
+            child: Center(
+              child: Text(
+                sync.offline.value
+                    ? 'Données indisponibles. Reconnexion en cours…'
+                    : 'Chargement des données…',
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+    Widget page = currentScreen();
+    // Products already has a scrollable list.
+    if (section != 3) {
+      page = SingleChildScrollView(
+        key: ValueKey(section),
+        padding: const EdgeInsets.only(bottom: 32),
+        child: page,
+      );
+    }
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1400),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: wide ? 28 : 14),
+          child: Column(
             children: [
-              const Text(
-                'Dashboard overview',
-                style: TextStyle(
-                  fontSize: 26,
-                  letterSpacing: -.7,
-                  color: ink,
-                  fontWeight: FontWeight.w800,
+              header(wide),
+              if (sync.offline.value && sync.catalogRevision >= 0)
+                const Text(
+                  'Serveur indisponible. Les dernières données reçues restent affichées.',
+                  style: TextStyle(color: coral),
                 ),
-              ),
-              const SizedBox(height: 18),
-              pair(
-                KpiCard(
-                  Icons.shopping_bag_outlined,
-                  'Total products',
-                  products.length,
-                ),
-                KpiCard(
-                  Icons.inventory_2_outlined,
-                  'Total stock',
-                  totalStock(products),
-                  color: const Color(0xFF35789B),
-                ),
-              ),
-              const SizedBox(height: 12),
-              pair(
-                KpiCard(
-                  Icons.check_circle_outline,
-                  'Available products',
-                  available,
-                  color: const Color(0xFF328558),
-                ),
-                KpiCard(
-                  Icons.remove_shopping_cart_outlined,
-                  'Out of stock',
-                  products.length - available,
-                  color: coral,
-                ),
-              ),
-              const SizedBox(height: 22),
-              const Text('Catalogue analytics', style: heading),
-              const SizedBox(height: 12),
-              DashboardCard(
-                child: pair(
-                  average(
-                    Icons.sell_outlined,
-                    teal,
-                    'Average price',
-                    products.isEmpty
-                        ? '—'
-                        : '${averagePrice(products).toStringAsFixed(2)} DT',
-                  ),
-                  average(
-                    Icons.star_rounded,
-                    const Color(0xFFEAA32A),
-                    'Average rating',
-                    rating == null ? '—' : '${rating.toStringAsFixed(2)} / 5',
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              CategoryChart(categoryStats(products)),
-              const SizedBox(height: 16),
-              const LowStockList(),
-              const SizedBox(height: 16),
-              ActivitySummary(activity),
+              Expanded(child: page),
             ],
           ),
         ),
@@ -113,161 +246,38 @@ class AdminDashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget pair(Widget left, Widget right) {
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(child: left),
-          const SizedBox(width: 12),
-          Expanded(child: right),
-        ],
-      ),
-    );
-  }
-
-  Widget average(IconData icon, Color color, String label, String value) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: const TextStyle(fontSize: 13, color: muted)),
-        const SizedBox(height: 6),
-        Row(
-          children: [
-            Icon(icon, size: 19, color: color),
-            const SizedBox(width: 5),
-            Flexible(child: Text(value, style: heading)),
-          ],
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= 880;
+    return Theme(
+      data: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: teal,
+          primary: teal,
+          surface: Colors.white,
+          onSurface: ink,
         ),
-      ],
-    );
-  }
-}
+        scaffoldBackgroundColor: const Color(0xFFF4F7F9),
+        dividerTheme: const DividerThemeData(
+          color: Color(0xFFE4EBEA),
+          space: 1,
+        ),
+      ),
+      child: Title(
+        title: 'MiniShop · Administration',
+        color: navy,
+        child: Scaffold(
+          drawer: wide ? null : Drawer(child: navigation(true)),
+          body: SafeArea(
+            child: Row(
+              children: [
+                if (wide) SizedBox(width: 240, child: navigation(false)),
 
-class LowStockList extends StatelessWidget {
-  const LowStockList({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return DashboardCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Low stock products', style: heading),
-          if (products.isEmpty) const Text('No products yet.'),
-          for (final product in lowestStock(products))
-            Padding(
-              padding: const EdgeInsets.only(top: 16),
-              child: Row(
-                children: [
-                  SizedBox.square(
-                    dimension: 46,
-                    child: ProductImage(product: product),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          product.title,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: ink,
-                          ),
-                        ),
-                        Text(
-                          product.category,
-                          style: const TextStyle(color: muted, fontSize: 12),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: product.inStock ? mint : const Color(0xFFFDEBEA),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      '${product.stock} left',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: product.inStock ? teal : coral,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+                Expanded(child: content(wide)),
+              ],
             ),
-        ],
-      ),
-    );
-  }
-}
-
-class ActivitySummary extends StatelessWidget {
-  final ActivityTracker activity;
-  const ActivitySummary(this.activity, {super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return DashboardCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Activity this session', style: heading),
-          const SizedBox(height: 5),
-          const Text(
-            'Counters reset when the app restarts.',
-            style: TextStyle(color: muted, fontSize: 13),
           ),
-          entry(
-            Icons.add_box_outlined,
-            'Products added to gift box',
-            activity.productsAdded,
-          ),
-          entry(
-            Icons.indeterminate_check_box_outlined,
-            'Products removed from gift box',
-            activity.productsRemoved,
-          ),
-          entry(
-            Icons.favorite_outline,
-            'Favorites added',
-            activity.favoritesAdded,
-          ),
-          entry(
-            Icons.heart_broken_outlined,
-            'Favorites removed',
-            activity.favoritesRemoved,
-          ),
-          entry(
-            Icons.card_giftcard,
-            'Gift boxes submitted',
-            activity.boxesSubmitted,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget entry(IconData icon, String label, int count) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: Row(
-        children: [
-          Icon(icon, color: teal, size: 20),
-          const SizedBox(width: 10),
-          Expanded(child: Text(label)),
-          const SizedBox(width: 8),
-          Text('$count', style: heading),
-        ],
+        ),
       ),
     );
   }
