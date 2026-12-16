@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:minishop/models/product.dart';
 
 import '../data/products_data.dart';
+import '../recommendation/recommender.dart';
 import '../widgets/favorite_button.dart';
 import '../widgets/product_image.dart';
 import '../widgets/rating_stars.dart';
+import '../widgets/recommendation_card.dart';
 
 class ProductDetailScreen extends StatelessWidget {
   final Product product;
@@ -12,6 +14,8 @@ class ProductDetailScreen extends StatelessWidget {
   final VoidCallback? onAddToBox;
   final bool isFavorite;
   final VoidCallback? onFavorite;
+  final List<Recommendation> similar;
+  final void Function(Product)? onOpenProduct;
 
   const ProductDetailScreen({
     super.key,
@@ -20,6 +24,8 @@ class ProductDetailScreen extends StatelessWidget {
     this.onAddToBox,
     this.isFavorite = false,
     this.onFavorite,
+    this.similar = const [],
+    this.onOpenProduct,
   });
 
   String label(String french, String arabic) => isArabic ? arabic : french;
@@ -82,6 +88,31 @@ class ProductDetailScreen extends StatelessWidget {
               '${label('Région', 'الجهة')} · ${isArabic ? arabicRegions[product.region] : product.region}',
             ),
             Text('${label('Saison', 'الموسم')} · ${product.season}'),
+            if (similar.isNotEmpty) ...[
+              const SizedBox(height: 24),
+              Text(
+                label('Produits similaires', 'منتجات مشابهة'),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 160,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    for (final r in similar)
+                      RecommendationCard(
+                        recommendation: r,
+                        isArabic: isArabic,
+                        onTap: () => onOpenProduct?.call(r.product),
+                      ),
+                  ],
+                ),
+              ),
+            ],
           ],
         ),
         bottomNavigationBar: SafeArea(

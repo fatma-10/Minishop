@@ -4,9 +4,11 @@ import '../admin/data/activity_tracker.dart';
 import '../admin/screens/admin_dashboard_screen.dart';
 import '../data/products_data.dart';
 import '../models/product.dart';
+import '../recommendation/recommender.dart';
 import '../utils/catalog_utils.dart';
 import 'product_detail_screen.dart';
 import '../widgets/product_tile.dart';
+import '../widgets/recommendation_card.dart';
 
 const sea = Color(0xFF0D4A57);
 const turquoise = Color(0xFF1AA59F);
@@ -32,6 +34,10 @@ class _HomeScreenState extends State<HomeScreen> {
   final Set<int> favorites = {1};
   final activity = ActivityTracker();
   final List<Product> box = [];
+  final recommender = Recommender(products);
+  // Interaction history used by the recommender (most recent last).
+  final List<int> viewed = [];
+  final List<int> purchased = [];
   final Map<String, String> stamps = {'Sfax': '03 NOV', 'Nabeul': '12 DÉC'};
   int ribbon = 0;
   String recipient = '';
@@ -112,6 +118,7 @@ class _HomeScreenState extends State<HomeScreen> {
         stamps.putIfAbsent(product.region, () => stampDate);
       }
       lastOrderProducts = orderedProducts;
+      purchased.addAll(orderedProducts.map((p) => p.id));
       lastOrderTotal = subtotal - discount + shipping;
       lastOrderDate = date;
       box.clear();
@@ -397,18 +404,12 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
       sectionTitle(tr('Pour toi', 'لك')),
-      Container(
-        height: 120,
-        decoration: BoxDecoration(
-          color: surface,
-          border: Border.all(color: line, width: 2),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Center(
-          child: Text(
-            tr('Espace réservé aux recommandations', 'مساحة مخصصة للتوصيات'),
-            style: TextStyle(color: muted, fontSize: 12),
-          ),
+      recommendationRow(
+        recommender.recommendFor(
+          viewed: viewed,
+          favorites: favorites,
+          boxed: box.map((p) => p.id),
+          purchased: purchased,
         ),
       ),
       sectionTitle(tr('Dernière commande', 'آخر طلب')),
@@ -1015,7 +1016,30 @@ class _HomeScreenState extends State<HomeScreen> {
         itemBuilder: (context, i) => productCard(list[i]),
       );
 
+  Widget recommendationRow(List<Recommendation> list) => SizedBox(
+    height: 160,
+    child: list.isEmpty
+        ? Center(
+            child: Text(
+              tr('Tu as déjà tout découvert !', 'لقد اكتشفت كل شيء!'),
+              style: TextStyle(color: muted),
+            ),
+          )
+        : ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              for (final r in list)
+                RecommendationCard(
+                  recommendation: r,
+                  isArabic: isArabic,
+                  onTap: () => showProduct(r.product),
+                ),
+            ],
+          ),
+  );
+
   void showProduct(Product product) {
+    setState(() => viewed.add(product.id));
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -1025,6 +1049,8 @@ class _HomeScreenState extends State<HomeScreen> {
           onFavorite: () => toggleFavorite(product.id),
           onAddToBox: () => add(product),
           isArabic: isArabic,
+          similar: recommender.similarTo(product),
+          onOpenProduct: showProduct,
         ),
       ),
     );
