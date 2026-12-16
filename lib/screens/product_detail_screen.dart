@@ -10,12 +10,16 @@ class ProductDetailScreen extends StatelessWidget {
   final Product product;
   final bool isArabic;
   final VoidCallback? onAddToBox;
+  final bool isFavorite;
+  final VoidCallback? onFavorite;
 
   const ProductDetailScreen({
     super.key,
     required this.product,
     this.isArabic = false,
     this.onAddToBox,
+    this.isFavorite = false,
+    this.onFavorite,
   });
 
   String label(String french, String arabic) => isArabic ? arabic : french;
@@ -26,7 +30,12 @@ class ProductDetailScreen extends StatelessWidget {
     return Directionality(
       textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
-        appBar: AppBar(title: Text(title), actions: const [FavoriteButton()]),
+        appBar: AppBar(
+          title: Text(title),
+          actions: [
+            FavoriteButton(initiallyLiked: isFavorite, onToggle: onFavorite),
+          ],
+        ),
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [

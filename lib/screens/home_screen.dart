@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../admin/data/activity_tracker.dart';
+import '../admin/screens/admin_dashboard_screen.dart';
 import '../data/products_data.dart';
 import '../models/product.dart';
 import '../utils/catalog_utils.dart';
@@ -28,6 +30,7 @@ class _HomeScreenState extends State<HomeScreen> {
   String region = 'Toutes';
   String query = '';
   final Set<int> favorites = {1};
+  final activity = ActivityTracker();
   final List<Product> box = [];
   final Map<String, String> stamps = {'Sfax': '03 NOV', 'Nabeul': '12 DÉC'};
   int ribbon = 0;
@@ -81,6 +84,18 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
     setState(() => box.add(p));
+    activity.productsAdded++;
+  }
+
+  void toggleFavorite(int id) {
+    setState(() {
+      if (favorites.remove(id)) {
+        activity.favoritesRemoved++;
+      } else {
+        favorites.add(id);
+        activity.favoritesAdded++;
+      }
+    });
   }
 
   void sendBox() {
@@ -105,6 +120,7 @@ class _HomeScreenState extends State<HomeScreen> {
       senderName = '';
       page = 3;
     });
+    activity.boxesSubmitted++;
     toast(
       tr(
         'Coffret envoyé. Un nouveau tampon t’attend.',
@@ -123,22 +139,35 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Scaffold(
         backgroundColor: surface,
         appBar: AppBar(
-          titleSpacing: 20,
-          title: const Row(
-            children: [
-              Icon(Icons.auto_awesome, color: turquoise),
-              SizedBox(width: 8),
-              Text(
-                'Kunouz',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: turquoise,
-                  fontSize: 24,
+          titleSpacing: 12,
+          title: const FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              children: [
+                Icon(Icons.auto_awesome, color: turquoise),
+                SizedBox(width: 8),
+                Text(
+                  'Kunouz',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: turquoise,
+                    fontSize: 24,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           actions: [
+            IconButton(
+              tooltip: 'MiniShop Admin',
+              icon: const Icon(Icons.dashboard_outlined),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => AdminDashboardScreen(activity: activity),
+                ),
+              ),
+            ),
             IconButton(
               tooltip: tr('Mode nuit', 'الوضع الليلي'),
               onPressed: widget.onToggleNightMode,
@@ -660,6 +689,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     onTap: () => setState(() {
                       if (i < box.length) {
                         box.removeAt(i);
+                        activity.productsRemoved++;
                       } else {
                         page = 1;
                       }
@@ -991,6 +1021,8 @@ class _HomeScreenState extends State<HomeScreen> {
       MaterialPageRoute(
         builder: (context) => ProductDetailScreen(
           product: product,
+          isFavorite: favorites.contains(product.id),
+          onFavorite: () => toggleFavorite(product.id),
           onAddToBox: () => add(product),
           isArabic: isArabic,
         ),
@@ -1006,9 +1038,7 @@ class _HomeScreenState extends State<HomeScreen> {
       title: isArabic ? p.titleAr : p.title,
       region: isArabic ? arabicRegions[p.region] : p.region,
       isFavorite: favorites.contains(p.id),
-      onFavorite: () => setState(() {
-        favorites.contains(p.id) ? favorites.remove(p.id) : favorites.add(p.id);
-      }),
+      onFavorite: () => toggleFavorite(p.id),
       onAdd: p.inStock ? () => add(p) : null,
       addLabel: quantity == 0
           ? tr('Ajouter', 'أضف')

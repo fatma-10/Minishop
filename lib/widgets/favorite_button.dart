@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 
 class FavoriteButton extends StatefulWidget {
-  const FavoriteButton({super.key});
+  final bool initiallyLiked;
+  final VoidCallback? onToggle;
+
+  const FavoriteButton({super.key, this.initiallyLiked = false, this.onToggle});
 
   @override
   State<FavoriteButton> createState() => _FavoriteButtonState();
 }
 
 class _FavoriteButtonState extends State<FavoriteButton> {
-  bool isLiked = false;
+  late bool isLiked = widget.initiallyLiked;
 
   @override
   Widget build(BuildContext context) {
@@ -17,6 +20,7 @@ class _FavoriteButtonState extends State<FavoriteButton> {
         setState(() {
           isLiked = !isLiked;
         });
+        widget.onToggle?.call();
       },
       icon: Icon(
         isLiked ? Icons.favorite : Icons.favorite_border,
