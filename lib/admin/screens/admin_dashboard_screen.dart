@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/shop_sync.dart';
 import '../utils/admin_labels.dart';
+import '../widgets/admin_header.dart';
 import '../widgets/dashboard_card.dart';
 import 'activity_screen.dart';
 import 'inventory_screen.dart';
@@ -151,58 +152,17 @@ class _DashboardState extends State<_Dashboard> {
     }
   }
 
-  Widget header(bool wide) {
-    final offline = sync.offline.value;
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: wide ? 26 : 14),
-      child: Row(
-        children: [
-          if (!wide)
-            Builder(
-              builder: (context) => IconButton(
-                tooltip: 'Ouvrir le menu',
-                icon: const Icon(Icons.menu_rounded),
-                onPressed: () => Scaffold.of(context).openDrawer(),
-              ),
-            ),
-          Expanded(
-            child: Text(
-              titles[section],
-              style: TextStyle(
-                fontSize: wide ? 30 : 22,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -.7,
-                color: navy,
-              ),
-            ),
-          ),
-          Icon(
-            offline ? Icons.cloud_off_outlined : Icons.circle,
-            size: offline ? 20 : 9,
-            color: offline ? coral : teal,
-          ),
-          if (wide)
-            Padding(
-              padding: const EdgeInsets.only(left: 8),
-              child: Text(
-                offline
-                    ? 'Hors ligne'
-                    : sync.catalogRevision < 0
-                    ? 'Connexion…'
-                    : 'Synchronisé',
-                style: const TextStyle(color: muted),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
   Widget content(bool wide) {
+    final header = AdminHeader(
+      title: titles[section],
+      wide: wide,
+      offline: sync.offline.value,
+      loading: sync.catalogRevision < 0,
+    );
     if (sync.catalogRevision < 0) {
       return Column(
         children: [
-          header(wide),
+          header,
           Expanded(
             child: Center(
               child: Text(
@@ -232,8 +192,8 @@ class _DashboardState extends State<_Dashboard> {
           padding: EdgeInsets.symmetric(horizontal: wide ? 28 : 14),
           child: Column(
             children: [
-              header(wide),
-              if (sync.offline.value && sync.catalogRevision >= 0)
+              header,
+              if (sync.offline.value)
                 const Text(
                   'Serveur indisponible. Les dernières données reçues restent affichées.',
                   style: TextStyle(color: coral),

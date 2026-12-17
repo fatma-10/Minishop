@@ -20,6 +20,10 @@ class ProductRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
+        final price = Text(
+          product.formattedPrice,
+          style: const TextStyle(fontWeight: FontWeight.bold, color: ink),
+        );
         final actions = Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -75,28 +79,12 @@ class ProductRow extends StatelessWidget {
                           ),
                         ],
                       ),
-                      if (!wide)
-                        Text(
-                          product.formattedPrice,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: ink,
-                          ),
-                        ),
+                      if (!wide) price,
                     ],
                   ),
                 ),
                 if (wide) ...[
-                  SizedBox(
-                    width: 115,
-                    child: Text(
-                      product.formattedPrice,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: ink,
-                      ),
-                    ),
-                  ),
+                  SizedBox(width: 115, child: price),
                   SizedBox(
                     width: 140,
                     child: Align(

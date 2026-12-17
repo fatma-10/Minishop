@@ -137,12 +137,14 @@ class _ProductManagementScreenState extends State<ProductManagementScreen> {
           (value) => category = value,
         ),
         filter('Région', productRegions, region, (value) => region = value),
-        filter(
-          'État du stock',
-          stockLabels,
-          availability,
-          (value) => availability = value,
-        ),
+        for (final label in stockLabels)
+          ChoiceChip(
+            label: Text(label),
+            selected: availability == label,
+            onSelected: (selected) {
+              setState(() => availability = selected ? label : null);
+            },
+          ),
         TextButton(onPressed: clearFilters, child: const Text('Réinitialiser')),
       ],
     );

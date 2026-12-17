@@ -52,12 +52,9 @@ class InventoryScreen extends StatelessWidget {
   }
 
   Widget lowest() {
-    final items = productsToRestock(products);
-    final needsStock = items.isNotEmpty;
-    if (!needsStock) {
-      items.addAll(products);
-      items.sort((a, b) => a.stock.compareTo(b.stock));
-    }
+    final alerts = productsToRestock(products);
+    final needsStock = alerts.isNotEmpty;
+    final items = needsStock ? alerts : lowestStockFirst(products);
     final scale = needsStock ? lowLimit + 1 : items.last.stock;
     final displayed = needsStock ? items : items.take(5);
     return panel('Stocks les plus bas', [
@@ -81,7 +78,8 @@ class InventoryScreen extends StatelessWidget {
                     message: '${item.stock} sur $scale unités',
                     child: LinearProgressIndicator(
                       value: item.stock / scale,
-                      semanticsValue: '${item.stock}',
+                      semanticsLabel:
+                          '${item.title} · ${item.stock} sur $scale',
                       minHeight: 8,
                       color: colors[stockGroup(item)],
                       backgroundColor: const Color(0xFFEAEFF2),

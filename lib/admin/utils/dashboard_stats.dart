@@ -61,13 +61,18 @@ List<CategoryStats> categoryStats(List<Product> items) {
   return result;
 }
 
+List<Product> lowestStockFirst(List<Product> products) {
+  final sorted = List<Product>.of(products);
+  sorted.sort((a, b) => a.stock.compareTo(b.stock));
+  return sorted;
+}
+
 List<Product> productsToRestock(List<Product> products) {
   final result = <Product>[];
   for (final product in products) {
     if (product.stock <= lowLimit) result.add(product);
   }
-  result.sort((first, second) => first.stock.compareTo(second.stock));
-  return result;
+  return lowestStockFirst(result);
 }
 
 Map<String, int> stockByRegion(List<Product> products) {

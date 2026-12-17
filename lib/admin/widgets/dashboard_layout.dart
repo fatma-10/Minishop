@@ -104,7 +104,7 @@ List<Widget> barRows(
               ],
             ),
             LinearProgressIndicator(
-              semanticsValue: '${entry.value}',
+              semanticsLabel: '${entry.key} · ${entry.value} $unit',
               value: largest == 0 ? 0 : entry.value / largest,
               minHeight: 8,
               borderRadius: BorderRadius.circular(4),

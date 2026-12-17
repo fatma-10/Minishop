@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/product.dart';
 import '../utils/dashboard_stats.dart';
 import '../widgets/dashboard_card.dart';
+import '../widgets/activity_row.dart';
 import '../widgets/dashboard_layout.dart';
 import '../data/activity_tracker.dart';
 
@@ -17,56 +18,6 @@ class ActivityScreen extends StatelessWidget {
     required this.favoriteCount,
   });
 
-  Widget eventRow(Map<String, dynamic> event) {
-    const actions = {
-      'view': 'Consultation',
-      'favorite': 'Ajout aux favoris',
-      'unfavorite': 'Retrait des favoris',
-      'add': 'Ajout au coffret',
-      'remove': 'Retrait du coffret',
-      'submit': 'Envoi simulé d’un coffret',
-    };
-    const icons = {
-      'view': Icons.visibility_outlined,
-      'favorite': Icons.favorite_outline,
-      'unfavorite': Icons.heart_broken_outlined,
-      'add': Icons.add_box_outlined,
-      'remove': Icons.indeterminate_check_box_outlined,
-      'submit': Icons.card_giftcard,
-    };
-    final type = event['type'];
-    final date = DateTime.tryParse(event['date'] ?? '')?.toLocal();
-    String time = 'Date indisponible';
-    if (date != null) {
-      final parts = date.toString();
-      time =
-          '${parts.substring(8, 10)}/${parts.substring(5, 7)}/${date.year} à ${parts.substring(11, 16)}';
-    }
-    return Row(
-      spacing: 12,
-      children: [
-        CircleAvatar(
-          radius: 17,
-          backgroundColor: mint,
-          child: Icon(icons[type] ?? Icons.history, color: teal, size: 17),
-        ),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                actions[type] ?? 'Interaction',
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-              if (event['title'] != null) Text(event['title']),
-              Text(time, style: const TextStyle(color: muted, fontSize: 12)),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     const titles = {
@@ -76,14 +27,17 @@ class ActivityScreen extends StatelessWidget {
     };
     final rankings = <Widget>[];
     final missing = <String>[];
-    for (final type in titles.keys) {
-      final entries = topProducts(products, activity.byProduct[type] ?? {});
+    for (final ranking in titles.entries) {
+      final entries = topProducts(
+        products,
+        activity.byProduct[ranking.key] ?? {},
+      );
       if (entries.length >= 2) {
         rankings.add(
-          bars(titles[type]!, entries, unit: 'actions', color: violet),
+          bars(ranking.value, entries, unit: 'actions', color: violet),
         );
       } else {
-        missing.add(titles[type]!);
+        missing.add(ranking.value);
       }
     }
     return dashboardColumn([
@@ -125,7 +79,8 @@ class ActivityScreen extends StatelessWidget {
         panel('Activité récente', [
           if (activity.recent.isEmpty)
             const Text('Aucun événement horodaté disponible.'),
-          for (final event in activity.recent.take(6)) eventRow(event),
+          for (final event in activity.recent.take(6))
+            ActivityRow(event: event),
         ]),
       ),
       const Text('Classements par produit', style: heading),

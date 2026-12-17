@@ -21,7 +21,11 @@ class ProductForm extends StatefulWidget {
 
 class _ProductFormState extends State<ProductForm> {
   final form = GlobalKey<FormState>();
-  late final Map<String, dynamic> data;
+  late final int id;
+  late String category, region, photo;
+  late String title, titleAr, description, producer, season;
+  late double price;
+  late int stock;
   bool saving = false;
   bool picking = false;
   String? error;
@@ -30,7 +34,11 @@ class _ProductFormState extends State<ProductForm> {
   @override
   void initState() {
     super.initState();
-    data = widget.product?.toJson() ?? {'id': widget.sync.nextId};
+    final product = widget.product;
+    id = product?.id ?? widget.sync.nextId;
+    category = product?.category ?? productCategories.first;
+    region = product?.region ?? productRegions.first;
+    photo = product?.photo ?? productPhotos.first;
   }
 
   Future<void> choosePhoto() async {
@@ -65,56 +73,86 @@ class _ProductFormState extends State<ProductForm> {
     }
   }
 
-  Widget field(String key, String label) => TextFormField(
-    initialValue: key == 'price'
-        ? data[key]?.toString().replaceAll('.', ',') ?? ''
-        : data[key]?.toString() ?? '',
-    decoration: InputDecoration(labelText: label),
-    validator: (value) {
-      final text = value?.trim() ?? '';
-      if (text.isEmpty) return 'Champ obligatoire';
-      if (key == 'stock') {
-        final number = int.tryParse(text);
-        if (number == null || number < 0) {
-          return 'Saisissez un entier positif ou nul.';
-        }
-        data[key] = number;
-      } else if (key == 'price') {
-        final number = double.tryParse(text.replaceAll(',', '.'));
+  String? requiredText(String? value) {
+    if (value == null || value.trim().isEmpty) return 'Champ obligatoire';
+    return null;
+  }
+
+  Widget field(String label, String? initial, ValueChanged<String> saveValue) {
+    return TextFormField(
+      initialValue: initial,
+      decoration: InputDecoration(labelText: label),
+      validator: requiredText,
+      onSaved: (value) => saveValue(value!.trim()),
+    );
+  }
+
+  Widget priceField() {
+    return TextFormField(
+      initialValue: widget.product?.price.toString().replaceAll('.', ','),
+      decoration: const InputDecoration(labelText: 'Prix (DT)'),
+      validator: (value) {
+        final error = requiredText(value);
+        if (error != null) return error;
+        final number = double.tryParse(value!.trim().replaceAll(',', '.'));
         if (number == null || !number.isFinite || number < 0) {
           return 'Saisissez un prix positif ou nul.';
         }
-        data[key] = number;
-      } else {
-        data[key] = text;
-      }
-      return null;
-    },
-  );
+        return null;
+      },
+      onSaved: (value) =>
+          price = double.parse(value!.trim().replaceAll(',', '.')),
+    );
+  }
 
-  Widget choice(String key, String label, List<String> choices) {
+  Widget stockField() {
+    return TextFormField(
+      initialValue: widget.product?.stock.toString(),
+      decoration: const InputDecoration(labelText: 'Quantité en stock'),
+      validator: (value) {
+        final error = requiredText(value);
+        if (error != null) return error;
+        final number = int.tryParse(value!.trim());
+        if (number == null || number < 0) {
+          return 'Saisissez un entier positif ou nul.';
+        }
+        return null;
+      },
+      onSaved: (value) => stock = int.parse(value!.trim()),
+    );
+  }
+
+  Widget choice(
+    String label,
+    List<String> choices,
+    String current,
+    ValueChanged<String> change,
+  ) {
+    // An uploaded photo may be absent from the original catalogue.
     final options = choices.toSet();
-    data[key] ??= options.first;
-    options.add(data[key]);
+    options.add(current);
     return DropdownButtonFormField<String>(
-      initialValue: data[key],
+      initialValue: current,
       isExpanded: true,
       decoration: InputDecoration(labelText: label),
       items: [
         for (final v in options)
           DropdownMenuItem(value: v, child: Text(v.split('/').last)),
       ],
-      onChanged: (v) => setState(() => data[key] = v),
+      onChanged: (value) {
+        if (value != null) setState(() => change(value));
+      },
     );
   }
 
   Widget photoField() {
     return Column(
       children: [
-        if (selected == null) choice('photo', 'Photo', productPhotos),
+        if (selected == null)
+          choice('Photo', productPhotos, photo, (v) => photo = v),
         const SizedBox(height: 12),
         if (selected == null)
-          productPhoto(data['photo'], height: 100, fit: BoxFit.contain)
+          productPhoto(photo, height: 100, fit: BoxFit.contain)
         else
           Image.memory(selected!.bytes, height: 100, fit: BoxFit.contain),
         Wrap(
@@ -145,7 +183,21 @@ class _ProductFormState extends State<ProductForm> {
     if (saving || !form.currentState!.validate()) return;
     setState(() => saving = true);
     try {
-      final values = Map<String, dynamic>.from(data);
+      form.currentState!.save();
+      final values = {
+        'id': id,
+        'title': title,
+        'titleAr': titleAr,
+        'description': description,
+        'price': price,
+        'stock': stock,
+        'category': category,
+        'region': region,
+        'producer': producer,
+        'season': season,
+        'photo': photo,
+        'rating': widget.product?.rating,
+      };
       // Upload first so the product only stores the server's relative path.
       final file = selected;
       if (file != null) {
@@ -196,15 +248,32 @@ class _ProductFormState extends State<ProductForm> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              field('title', 'Nom du produit'),
-              field('titleAr', 'Nom en arabe'),
-              field('description', 'Description'),
-              field('price', 'Prix (DT)'),
-              field('stock', 'Quantité en stock'),
-              choice('category', 'Catégorie', productCategories),
-              choice('region', 'Région', productRegions),
-              field('producer', 'Producteur'),
-              field('season', 'Saison'),
+              field('Nom du produit', widget.product?.title, (v) => title = v),
+              field(
+                'Nom en arabe',
+                widget.product?.titleAr,
+                (v) => titleAr = v,
+              ),
+              field(
+                'Description',
+                widget.product?.description,
+                (v) => description = v,
+              ),
+              priceField(),
+              stockField(),
+              choice(
+                'Catégorie',
+                productCategories,
+                category,
+                (v) => category = v,
+              ),
+              choice('Région', productRegions, region, (v) => region = v),
+              field(
+                'Producteur',
+                widget.product?.producer,
+                (v) => producer = v,
+              ),
+              field('Saison', widget.product?.season, (v) => season = v),
               photoField(),
             ],
           ),
